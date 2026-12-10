@@ -1,0 +1,41 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: blackbox-exporter
+  namespace: argocd
+
+spec:
+  project: monitoring
+
+  sources:
+
+    # Source 1: Official Helm Chart
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-blackbox-exporter
+      targetRevision: "11.21.3"
+
+      helm:
+        releaseName: blackbox-exporter
+
+        valueFiles:
+          - $values/blackbox-exporter/values.yaml
+
+    # Source 2: Git Repository - Helm Values
+    - repoURL: https://github.com/jerrychang-workspace/monitoring-repo.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

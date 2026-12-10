@@ -1,0 +1,71 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+
+metadata:
+  name: monitoring
+  namespace: argocd
+
+spec:
+  description: Kubernetes Monitoring Stack
+
+  sourceRepos:
+    # Git Repo : Platform Helm values
+    - https://github.com/jerrychang-workspace/monitoring-repo.git
+
+    # Prometheus Community
+    - https://prometheus-community.github.io/helm-charts
+
+  destinations:
+  
+    # Prometheus + Grafana
+    - namespace: monitoring
+      server: https://kubernetes.default.svc
+
+    # kube-prometheus-stack components
+    - namespace: kube-system
+      server: https://kubernetes.default.svc
+
+  # Cluster-scoped resources required by Helm charts
+  clusterResourceWhitelist:
+    
+    # Kubernetes Namespace
+    - group: ""
+      kind: Namespace
+    
+    # Custom Resource Definitions
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+
+    # Cluster RBAC
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+    # Cluster API Service
+    - group: apiregistration.k8s.io
+      kind: APIService
+
+    # Ingress
+    - group: networking.k8s.io
+      kind: IngressClass
+
+     # Admission Webhooks
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+
+    # Admission Policies
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

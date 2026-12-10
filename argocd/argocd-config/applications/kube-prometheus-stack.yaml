@@ -1,0 +1,48 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+
+spec:
+  project: monitoring
+
+  sources:
+
+    # Source 1: Official Helm Chart
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: "93.4.1"
+
+      helm:
+        releaseName: kube-prometheus-stack
+
+        valueFiles:
+          - $values/kube-prometheus-stack/values/values.yaml
+          - $values/kube-prometheus-stack/values/values-default-rules.yaml
+          - $values/kube-prometheus-stack/values/values-prometheus.yaml
+          - $values/kube-prometheus-stack/values/values-grafana.yaml
+          - $values/kube-prometheus-stack/values/values-alertmanager.yaml
+          - $values/kube-prometheus-stack/values/values-node-exporter.yaml
+          - $values/kube-prometheus-stack/values/values-kube-state-metrics.yaml
+          - $values/kube-prometheus-stack/values/values-storage.yaml
+
+    # Source 2: Git Repository - Helm Values
+    - repoURL: https://github.com/jerrychang-workspace/monitoring-repo.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
