@@ -7,13 +7,66 @@ services:
     privileged: true
     restart: unless-stopped
 
+    entrypoint:
+      - /bin/sh
+      - -ec
+
     command:
-      - agent
-      - --server=${K3S_SERVER_URL}
-      - --token=${K3S_TOKEN}
-      - --node-name=k3s-agent-1
-      - --node-ip=172.30.0.11
-      - --flannel-iface=eth0
+      - |
+        echo "[k3s-agent-1] Configure root mount propagation"
+
+        mount --make-rshared /
+
+        ROOT_FOUND=0
+        ROOT_SHARED=0
+
+        while IFS= read -r line; do
+            set -f
+            set -- $line
+
+            if [ "$5" = "/" ]; then
+                ROOT_FOUND=1
+
+                echo "[k3s-agent-1] TARGET: $5"
+
+                shift 6
+
+                for field do
+                    case "$field" in
+                        -)
+                            break
+                            ;;
+                        shared:*)
+                            ROOT_SHARED=1
+                            break
+                            ;;
+                    esac
+                done
+
+                break
+            fi
+        done < /proc/self/mountinfo
+
+        if [ "$ROOT_FOUND" -ne 1 ]; then
+            echo "[k3s-agent-1] ERROR: Root mount not found"
+            exit 1
+        fi
+
+        if [ "$ROOT_SHARED" -ne 1 ]; then
+            echo "[k3s-agent-1] ERROR: Root mount is not shared"
+            exit 1
+        fi
+
+        echo "[k3s-agent-1] PROPAGATION: shared"
+        echo "[k3s-agent-1] Root mount propagation initialized"
+        echo "[k3s-agent-1] Starting K3s agent"
+
+        exec /bin/k3s agent \
+          --server=${K3S_SERVER_URL} \
+          --token=${K3S_TOKEN} \
+          --node-name=k3s-agent-1 \
+          --node-ip=172.30.0.11 \
+          --flannel-iface=eth0
 
     volumes:
       - agent1-data:/var/lib/rancher/k3s
@@ -31,13 +84,66 @@ services:
     privileged: true
     restart: unless-stopped
 
+    entrypoint:
+      - /bin/sh
+      - -ec
+
     command:
-      - agent
-      - --server=${K3S_SERVER_URL}
-      - --token=${K3S_TOKEN}
-      - --node-name=k3s-agent-2
-      - --node-ip=172.30.0.12
-      - --flannel-iface=eth0
+      - |
+        echo "[k3s-agent-2] Configure root mount propagation"
+
+        mount --make-rshared /
+
+        ROOT_FOUND=0
+        ROOT_SHARED=0
+
+        while IFS= read -r line; do
+            set -f
+            set -- $line
+
+            if [ "$5" = "/" ]; then
+                ROOT_FOUND=1
+
+                echo "[k3s-agent-2] TARGET: $5"
+
+                shift 6
+
+                for field do
+                    case "$field" in
+                        -)
+                            break
+                            ;;
+                        shared:*)
+                            ROOT_SHARED=1
+                            break
+                            ;;
+                    esac
+                done
+
+                break
+            fi
+        done < /proc/self/mountinfo
+
+        if [ "$ROOT_FOUND" -ne 1 ]; then
+            echo "[k3s-agent-2] ERROR: Root mount not found"
+            exit 1
+        fi
+
+        if [ "$ROOT_SHARED" -ne 1 ]; then
+            echo "[k3s-agent-2] ERROR: Root mount is not shared"
+            exit 1
+        fi
+
+        echo "[k3s-agent-2] PROPAGATION: shared"
+        echo "[k3s-agent-2] Root mount propagation initialized"
+        echo "[k3s-agent-2] Starting K3s agent"
+
+        exec /bin/k3s agent \
+          --server=${K3S_SERVER_URL} \
+          --token=${K3S_TOKEN} \
+          --node-name=k3s-agent-2 \
+          --node-ip=172.30.0.12 \
+          --flannel-iface=eth0
 
     volumes:
       - agent2-data:/var/lib/rancher/k3s
@@ -51,7 +157,7 @@ services:
 volumes:
   agent1-data:
     name: k3s-agent1-data
-  
+
   agent1-node:
     name: k3s-agent1-node
 
