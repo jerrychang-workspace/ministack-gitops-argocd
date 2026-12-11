@@ -171,7 +171,7 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 # 本機瀏覽器訪問 ArgoCD Web UI https://localhost:8080/ 
 ```
 ##### Helm 安裝 ArgoCD
-![alt text](docs/images/kubectl-kubeconfig.webp)
+![alt text](docs/images/helm-install-argocd.webp)
 
 ##### ArgoCD Web UI https://localhost:8080/
 ![alt text](docs/images/argocd-web.webp)
